@@ -1,5 +1,4 @@
 const express = require('express');
-const path = require('path');
 const dotenv = require('dotenv');
 
 // Load environment variables
@@ -14,11 +13,6 @@ const PORT = process.env.PORT || 3000;
 
 // Middleware for parsing JSON
 app.use(express.json());
-
-// Serve the main page
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
 
 // Register API routes
 app.use('/chat/completions', chatCompletionRouter);

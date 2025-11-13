@@ -4,7 +4,7 @@
  */
 const axios = require('axios');
 const { v4: uuidv4 } = require('uuid');
-const { initPinecone } = require('./config');
+const { getPineconeClient } = require('./config');
 
 // OpenAI API for embeddings
 const EMBEDDING_API = 'https://api.openai.com/v1/embeddings';
@@ -41,15 +41,15 @@ const storeRecord = async (event) => {
     const timestamp = event.timestamp || Date.now();
     const metadata = {
       text: event.text,
-      timestamp: timestamp.toString(),
+      timestamp: Number(timestamp),
       // Add other fields as needed
     };
 
     // Generate embedding for the event text
     const embedding = await generateEmbedding(event.text);
 
-    // Initialize Pinecone
-    const { index } = await initPinecone();
+    // Get Pinecone client (singleton)
+    const { index } = await getPineconeClient();
 
     // Create a unique ID for the event
     const id = event.id || uuidv4();
@@ -80,18 +80,14 @@ const queryRecords = async (query, options = {}) => {
     // Generate embedding for the query
     const queryEmbedding = await generateEmbedding(query);
 
-    // Initialize Pinecone
-    const { index } = await initPinecone();
-
-    // Set up filter based on options
-    let filter = {};
+    // Get Pinecone client (singleton)
+    const { index } = await getPineconeClient();
 
     // Query Pinecone for similar events
     const queryResponse = await index.query({
       vector: queryEmbedding,
       topK: options.limit || 5,
-      includeMetadata: true,
-      filter: Object.keys(filter).length > 0 ? filter : undefined
+      includeMetadata: true
     });
 
     // Format and return the results
@@ -112,10 +108,10 @@ const queryRecords = async (query, options = {}) => {
 // Delete a record from Pinecone
 const deleteRecord = async (id) => {
   try {
-    // Initialize Pinecone
-    const { index } = await initPinecone();
+    // Get Pinecone client (singleton)
+    const { index } = await getPineconeClient();
 
-    // Delete the event - using the correct format for Pinecone SDK 5.1.0
+    // Delete the record using the correct Pinecone SDK v6 API
     await index.deleteOne(id);
 
     console.log(`Record deleted with ID: ${id}`);
@@ -126,14 +122,14 @@ const deleteRecord = async (id) => {
   }
 };
 
-// Clear all game events (useful for testing or resetting)
+// Clear all records from Pinecone (useful for testing or resetting)
+// Note: deleteAll() is only available for serverless indexes
 const clearAllRecords = async () => {
   try {
-    // Initialize Pinecone
-    const { index } = await initPinecone();
+    // Get Pinecone client (singleton)
+    const { index } = await getPineconeClient();
 
-    // In newer versions of Pinecone, we need to use a different approach
-    // to delete all vectors - we'll use deleteAll
+    // Delete all vectors - available for serverless indexes
     await index.deleteAll();
 
     console.log('All records cleared');
