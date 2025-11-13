@@ -42,7 +42,6 @@ LLM_API_KEY=your_llm_api_key
 
 # Pinecone Configuration
 PINECONE_API_KEY=your_pinecone_api_key
-PINECONE_ENVIRONMENT=your_pinecone_environment
 PINECONE_INDEX_NAME=your_pinecone_index_name
 
 # Server Configuration
@@ -79,6 +78,7 @@ The server will be available at `http://localhost:3000` (or the port you specifi
 ### Pinecone Operations
 
 - **POST /rag/pinecone/store**: Store a new record with vector embedding
+
   ```json
   {
     "text": "Your text to be embedded and stored",
@@ -87,6 +87,7 @@ The server will be available at `http://localhost:3000` (or the port you specifi
   ```
 
 - **POST /rag/pinecone/query**: Search for records by semantic similarity
+
   ```json
   {
     "query": "Your search query",
@@ -113,8 +114,8 @@ The server will be available at `http://localhost:3000` (or the port you specifi
   ```json
   {
     "messages": [
-      {"role": "system", "content": "You are a helpful assistant."},
-      {"role": "user", "content": "Tell me about vector databases."}
+      { "role": "system", "content": "You are a helpful assistant." },
+      { "role": "user", "content": "Tell me about vector databases." }
     ],
     "model": "gpt-4o-mini",
     "stream": false,
@@ -157,13 +158,13 @@ heroku login
 ```bash
 heroku create your-app-name-here
 ```
+
 Replace `your-app-name-here` with your desired app name.
 
 ### 3. Set environment variables on Heroku
 
 ```bash
 heroku config:set PINECONE_API_KEY=your_pinecone_api_key
-heroku config:set PINECONE_ENVIRONMENT=your_pinecone_environment
 heroku config:set PINECONE_INDEX_NAME=your_pinecone_index_name
 heroku config:set LLM_API_KEY=your_llm_api_key
 ```
@@ -179,6 +180,7 @@ heroku git:remote -a your-app-name-here
 ```bash
 git push heroku main
 ```
+
 Or use `git push heroku master` if your default branch is master.
 
 ### 6. Open your deployed app
@@ -194,6 +196,7 @@ heroku logs --tail
 ```
 
 ### Important Notes:
+
 - Make sure your `package.json` has the correct Node.js version in the engines section
 - Ensure you have a `Procfile` in your root directory (should contain: `web: node server.js`)
 - Remember that Heroku's filesystem is ephemeral - any file changes will be lost on dyno restart

@@ -1,14 +1,19 @@
 /**
  * Pinecone Configuration
- * Sets up and exports the Pinecone client
+ * Sets up and exports the Pinecone client as a singleton
+ * Client is initialized once at server startup and reused for all requests
  */
 const { Pinecone } = require('@pinecone-database/pinecone');
-const fetch = require('node-fetch');
 
-// Initialize Pinecone client
+// Singleton instances - initialized once
+let pineconeClient = null;
+let pineconeIndex = null;
+
+// Initialize Pinecone client and index
 const initPinecone = async () => {
   try {
-    // Check for required environment variables
+    // Check for required environment variables at initialization time
+    // (not module load time, so dotenv has time to configure)
     if (!process.env.PINECONE_API_KEY) {
       throw new Error('PINECONE_API_KEY environment variable is required');
     }
@@ -17,25 +22,26 @@ const initPinecone = async () => {
       throw new Error('PINECONE_INDEX_NAME environment variable is required');
     }
 
-    // Check for environment variable which might be needed (depending on Pinecone setup)
-    if (!process.env.PINECONE_ENVIRONMENT) {
-      throw new Error('PINECONE_ENVIRONMENT environment variable is required');
+    // Create client only once
+    if (!pineconeClient) {
+      pineconeClient = new Pinecone({
+        apiKey: process.env.PINECONE_API_KEY
+      });
+      console.log('Pinecone client initialized successfully');
     }
 
-    // Initialize the Pinecone client
-    const pinecone = new Pinecone({
-      apiKey: process.env.PINECONE_API_KEY,
-      fetchApi: fetch
-    });
+    // Get index only once
+    if (!pineconeIndex) {
+      pineconeIndex = pineconeClient.index(process.env.PINECONE_INDEX_NAME);
 
-    console.log('Pinecone client initialized successfully');
-
-    // Get the index
-    const index = pinecone.index(process.env.PINECONE_INDEX_NAME);
+      // Verify connection to the index
+      await pineconeIndex.describeIndexStats();
+      console.log(`Connected to Pinecone index: ${process.env.PINECONE_INDEX_NAME}`);
+    }
 
     return {
-      pinecone,
-      index
+      pinecone: pineconeClient,
+      index: pineconeIndex
     };
   } catch (error) {
     console.error('Error initializing Pinecone:', error.message);
@@ -43,6 +49,18 @@ const initPinecone = async () => {
   }
 };
 
+// Export a function that returns the memoized singleton instances
+const getPineconeClient = async () => {
+  if (!pineconeIndex) {
+    await initPinecone();
+  }
+  return {
+    pinecone: pineconeClient,
+    index: pineconeIndex
+  };
+};
+
 module.exports = {
-  initPinecone
+  getPineconeClient,
+  initPinecone // Also export for server startup
 };

@@ -22,9 +22,6 @@ router.post('/', async (req, res) => {
       messages,
       model = 'gpt-4o-mini',
       stream = false,
-      channel = 'ccc',
-      userId = '111',
-      appId = '20b7c51ff4c644ab80cf5a4e646b0537',
       queryRag = false,
     } = req.body;
 
@@ -37,7 +34,6 @@ router.post('/', async (req, res) => {
     const checks = [
       { value: llmApiKey, error: 'LLM API key not configured' },
       { value: messages, error: 'Missing "messages" in request body' },
-      { value: appId, error: 'Missing "appId" in request body' },
     ];
 
     for (const { value, error } of checks) {
@@ -60,18 +56,10 @@ router.post('/', async (req, res) => {
 
         if (relevantRecords.length > 0) {
           // --- We have at least one relevant record ---
-          // Sort by timestamp (oldest first)
-          relevantRecords.sort((a, b) => {
-            const aTime = typeof a.timestamp === 'string'
-              ? parseInt(a.timestamp, 10)
-              : a.timestamp;
-            const bTime = typeof b.timestamp === 'string'
-              ? parseInt(b.timestamp, 10)
-              : b.timestamp;
-            return aTime - bTime;
-          });
+          // Records are already sorted by relevance score (from Pinecone)
+          // Don't re-sort - keep them in order of semantic relevance
 
-          // Build a generic “records” context string
+          // Build a generic "records" context string
           let contextText = "Here are some records from the database that may help answer your query:\n\n";
           relevantRecords.forEach(record => {
             contextText += `- ${record.text}\n`;
@@ -138,6 +126,8 @@ router.post('/', async (req, res) => {
         console.error('Stream error:', err);
         if (!res.headersSent) {
           res.status(500).json({ error: 'Stream error' });
+        } else {
+          res.end();
         }
       });
 
